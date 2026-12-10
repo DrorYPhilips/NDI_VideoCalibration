@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup>
+    <NdiSdkBin>$(MSBuildThisFileDirectory)NDI 6 SDK\Bin\x64\</NdiSdkBin>
+  </PropertyGroup>
+
+  <ItemGroup Condition="Exists('$(NdiSdkBin)Processing.NDI.Lib.x64.dll')">
+    <None Include="$(NdiSdkBin)Processing.NDI.Lib.x64.dll" Link="Processing.NDI.Lib.x64.dll"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(NdiSdkBin)Processing.NDI.Lib.Licenses.txt" Link="Processing.NDI.Lib.Licenses.txt"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

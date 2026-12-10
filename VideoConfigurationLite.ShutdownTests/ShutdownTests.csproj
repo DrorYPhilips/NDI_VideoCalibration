@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="ShutdownTests.cs" />
+    <Compile Include="..\VideoConfigurationLite\MainForm.cs" Link="MainForm.cs" />
+    <Compile Include="..\VideoConfigurationLite\MagewellClient.cs" Link="MagewellClient.cs" />
+    <Compile Include="..\VideoConfigurationLite\Calibration.cs" Link="Calibration.cs" />
+    <Compile Include="..\VideoConfigurationLite\NdiVideo.cs" Link="NdiVideo.cs" />
+  </ItemGroup>
+</Project>
