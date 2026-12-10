@@ -5,6 +5,13 @@
 This repository contains Video Configuration Lite, a .NET 8 Windows app for calibrating
 Magewell frame-grabber video, plus its test projects.
 
+## User guide
+
+A step-by-step, animated user guide (network setup, connecting the grabber, selecting the
+NDI source and calibrating the video input) is in
+[`VideoConfigurationLite/Help/UserGuide.html`](VideoConfigurationLite/Help/UserGuide.html).
+It is copied next to the app and opens in the default browser from the app's **Help** button.
+
 ## Development
 
 ### Video Configuration Lite

@@ -131,6 +131,8 @@ _ReSharper*/
 /VideoConfiguration/Resources/resources.cpp
 /VideoConfiguration/Resources/resources.h
 
-# Release output and licensed NDI SDK
-release/
+# Licensed NDI SDK
 NDI 6 SDK/
+
+# Keep the distributable release folder
+!/release/

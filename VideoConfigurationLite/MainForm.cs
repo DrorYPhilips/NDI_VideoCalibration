@@ -109,43 +109,22 @@ internal sealed class MainForm : Form
 
     private void ShowGuidance()
     {
-        using var dialog = new Form
+        string guide = Path.Combine(AppContext.BaseDirectory, "Help", "UserGuide.html");
+        if (!File.Exists(guide))
         {
-            Text = "Calibration guidance",
-            StartPosition = FormStartPosition.CenterParent,
-            ClientSize = new Size(600, 440),
-            MinimumSize = new Size(500, 350),
-            ShowInTaskbar = false
-        };
-        var content = new TextBox
+            MessageBox.Show(this, "The user guide was not found:\r\n" + guide, "Help",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+        try
         {
-            Dock = DockStyle.Fill,
-            Multiline = true,
-            ReadOnly = true,
-            ScrollBars = ScrollBars.Vertical,
-            Text = "Verify the selected NDI video source belongs to the connected grabber. "
-                + "This tool is not validated for clinical use.\r\n\r\n"
-                + "1. Connect to the grabber and read its current brightness and contrast. "
-                + "Record these values before making changes.\r\n\r\n"
-                + "2. Display a grayscale test pattern or calibration image with true black "
-                + "and white pixels on the source system.\r\n\r\n"
-                + "3. Start video and click a black area in the image, not the graph. A yellow "
-                + "cross marks the selected pixel and its value appears to the right. Adjust "
-                + "brightness, click Apply to grabber, and confirm. Wait for the live image "
-                + "to update and repeat as needed to approach a pixel value of 0.\r\n\r\n"
-                + "4. Click a white area in the image. Adjust contrast and apply as above "
-                + "to approach a pixel value of 255. Recheck both points; adjusting one "
-                + "control can affect the other. The targets 0 and 255 are pixel values, "
-                + "not brightness and contrast settings.\r\n\r\n"
-                + "5. If the value does not change, verify the video source belongs to the "
-                + "connected grabber and check the connection and apply status. Some sources "
-                + "or test patterns may not reach the targets. Applying changes "
-                + "writes directly to the grabber; Lite does not update the original tool's "
-                + "configuration, which may later overwrite these changes. To restore the "
-                + "previous values, enter the recorded values and select Apply."
-        };
-        dialog.Controls.Add(content);
-        dialog.ShowDialog(this);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(guide) { UseShellExecute = true });
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            MessageBox.Show(this, "The user guide could not be opened:\r\n" + ex.Message, "Help",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
     }
 
     protected override async void OnShown(EventArgs e)
