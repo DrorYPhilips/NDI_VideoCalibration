@@ -133,6 +133,3 @@ _ReSharper*/
 
 # Licensed NDI SDK
 NDI 6 SDK/
-
-# Keep the distributable release folder
-!/release/

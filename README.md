@@ -14,6 +14,14 @@ It is copied next to the app and opens in the default browser from the app's **H
 
 ## Development
 
+### Prerequisites
+
+- .NET 8 SDK on Windows (x64).
+- The NDI 6 SDK is not included in this repository (it has its own license). Install it from
+  <https://ndi.video/for-developers/ndi-sdk/> and place or copy it so that
+  `NDI 6 SDK\Bin\x64\Processing.NDI.Lib.x64.dll` exists next to the solution. The build
+  works without it, but the app cannot show NDI video until the DLL is beside the executable.
+
 ### Video Configuration Lite
 
 Build everything with `dotnet build .\VideoConfigurationLite.sln -c Release`, or run the app:
