@@ -43,9 +43,10 @@ calibration layout includes a histogram of raw Y values. With
 **Apply changes live** (default) slider and spin-box changes are written to the grabber
 after a short pause; Revert restores the values read at connect or **Read settings**.
 Untick it to use **Apply to grabber** with confirmation instead. **Pick black point** and
-**Pick white point** mark pixels on the live image; **Auto calibrate** then searches
+**Pick white point** mark pixels on the live image; **Manual calibration** then searches
 brightness until the black point reads 0 and contrast until the white point reads 255
-(repeating up to 3 rounds), and can be cancelled. It is unverified on real hardware and
+(repeating up to 5 rounds), and can be cancelled. **Auto calibration** selects the
+points automatically before running the same adjustment. It is unverified on real hardware and
 changes grabber settings. Lite does
 not implement a Save/Cancel workflow or audit logging, and is not validated for clinical use.
 
