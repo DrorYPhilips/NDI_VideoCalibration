@@ -1,4 +1,4 @@
-﻿using System.Drawing.Imaging;
+using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 
 namespace VideoConfigurationLite;
@@ -9,7 +9,7 @@ internal sealed class MainForm : Form
     private readonly TextBox address = new() { Text = "172.22.2.2", Dock = DockStyle.Fill };
     private readonly TextBox username = new() { Text = "Admin", Dock = DockStyle.Fill };
     private readonly TextBox password = new() { Text = "Admin", UseSystemPasswordChar = true, Dock = DockStyle.Fill };
-    private readonly Button fullAuto = new() { Text = "Full auto", AutoSize = true, Enabled = false };
+    private readonly Button fullAuto = new() { Text = "Auto calibration", AutoSize = true, Enabled = false };
     private readonly Button saveBmp = new() { Text = "Save frame (BMP)", AutoSize = true };
     private readonly NumericUpDown brightness = new() { Minimum = -100, Maximum = 100, Width = 70 };
     private readonly NumericUpDown contrast = new() { Minimum = 50, Maximum = 200, Value = 100, Width = 70 };
@@ -50,14 +50,16 @@ internal sealed class MainForm : Form
     private readonly Button resetDefaults = new() { Text = "Reset to defaults (brightness 0, contrast 100)", AutoSize = true, Enabled = false };
     private readonly Button pickBlack = new() { Text = "Pick black point", AutoSize = true };
     private readonly Button pickWhite = new() { Text = "Pick white point", AutoSize = true };
-    private readonly Button autoCal = new() { Text = "Auto calibrate", AutoSize = true, Enabled = false };
+    private readonly Button autoCal = new() { Text = "Manual calibration", AutoSize = true, Enabled = false };
     private readonly Label pointStatus = new() { Text = "Pick a black and a white point on the image.", AutoSize = true, MaximumSize = new Size(440, 0) };
+    private readonly Label pickInstruction = new() { AutoSize = true, MaximumSize = new Size(410, 0), ForeColor = CyanColor };
     private readonly System.Windows.Forms.Timer liveTimer = new() { Interval = 250 };
     private readonly SemaphoreSlim deviceLock = new(1, 1);
     private const int SettleMilliseconds = 700;
     private PickMode pickMode;
     private Point? blackPoint;
     private Point? whitePoint;
+    private bool manualCalibrationReady;
     private bool suppressLive;
     private bool calibrating;
     private string? calibrationOutcome;
@@ -298,8 +300,7 @@ internal sealed class MainForm : Form
         {
             if (pickMode == PickMode.Black) blackPoint = pixel; else whitePoint = pixel;
             pickMode = PickMode.None;
-            pickBlack.Text = "Pick black point";
-            pickWhite.Text = "Pick white point";
+            manualCalibrationReady = blackPoint is not null && whitePoint is not null;
         }
         preview.Invalidate();
         UpdatePixel();
@@ -308,8 +309,42 @@ internal sealed class MainForm : Form
     private void StartPicking(PickMode mode)
     {
         pickMode = mode;
-        pickBlack.Text = mode == PickMode.Black ? "Click a black pixel..." : "Pick black point";
-        pickWhite.Text = mode == PickMode.White ? "Click a white pixel..." : "Pick white point";
+        UpdatePickingFeedback();
+    }
+
+    private void UpdatePickingFeedback()
+    {
+        bool pickingBlack = pickMode == PickMode.Black;
+        bool pickingWhite = pickMode == PickMode.White;
+        bool ready = manualCalibrationReady && pickMode == PickMode.None && displayedFrame is not null
+            && ValueAt(blackPoint) is not null && ValueAt(whitePoint) is not null && autoCal.Enabled && !calibrating;
+        SetHighlight(pickBlack, pickingBlack, false);
+        SetHighlight(pickWhite, pickingWhite, false);
+        SetHighlight(autoCal, ready, true);
+        preview.Cursor = pickMode == PickMode.None ? Cursors.Default : Cursors.Cross;
+        pickInstruction.Text = calibrating ? "Calibration in progress. Select Cancel calibration to stop."
+            : pickMode != PickMode.None
+            ? (displayedFrame is null ? "Start live video, then click " : "Click ")
+                + (pickingBlack ? "a black pixel in the image." : "a white pixel in the image.")
+            : ready ? "Both points selected. Select Manual calibration."
+            : manualCalibrationReady && displayedFrame is null ? "Waiting for live video."
+            : manualCalibrationReady && !connected ? "Connect to the grabber to use Manual calibration."
+            : manualCalibrationReady && (ValueAt(blackPoint) is null || ValueAt(whitePoint) is null)
+                ? "Select both points inside the current image again."
+            : manualCalibrationReady ? "Wait for the current operation to finish."
+            : blackPoint is not null && whitePoint is null ? "Select Pick white point."
+            : whitePoint is not null && blackPoint is null ? "Select Pick black point."
+            : blackPoint is null && whitePoint is null
+                ? "Start live video, then select Pick black point."
+            : "Select points to recalibrate, or use Auto calibration.";
+    }
+
+    private static void SetHighlight(Button button, bool highlighted, bool primary)
+    {
+        button.BackColor = highlighted ? GreenColor : primary ? SelectedColor : Color.FromArgb(58, 58, 58);
+        button.ForeColor = highlighted ? Color.Black : Color.White;
+        button.FlatAppearance.BorderColor = highlighted ? GreenColor
+            : primary ? Color.FromArgb(42, 122, 146) : Color.FromArgb(51, 51, 51);
     }
 
     private void PaintSelectedPixel(object? sender, PaintEventArgs e)
@@ -351,6 +386,7 @@ internal sealed class MainForm : Form
         string black = blackPoint is Point b ? $"Black ({b.X}, {b.Y}): {ValueAt(b)?.ToString() ?? "-"}" : "Black: not set";
         string white = whitePoint is Point w ? $"White ({w.X}, {w.Y}): {ValueAt(w)?.ToString() ?? "-"}" : "White: not set";
         pointStatus.Text = black + "   " + white;
+        UpdatePickingFeedback();
         if (displayedFrame is null || selectedPixel is not Point p
             || p.X >= displayedFrame.Width || p.Y >= displayedFrame.Height)
         {
@@ -364,7 +400,12 @@ internal sealed class MainForm : Form
     private void ClearPreview(bool keepSelection = false)
     {
         displayedFrame = null;
-        if (!keepSelection) { selectedPixel = null; blackPoint = null; whitePoint = null; }
+        if (!keepSelection)
+        {
+            selectedPixel = null; blackPoint = null; whitePoint = null;
+            pickMode = PickMode.None;
+            manualCalibrationReady = false;
+        }
         var previous = preview.Image;
         preview.Image = null;
         previous?.Dispose();
@@ -445,6 +486,7 @@ internal sealed class MainForm : Form
         pages.Controls.Add(calibratePage);
         pages.Controls.Add(settingsPage);
         StyleControls(pages);
+        UpdatePickingFeedback();
         ShowPage(true);
         UpdateHeader();
     }
@@ -526,8 +568,16 @@ internal sealed class MainForm : Form
         var calibration = Card("Calibration");
         calibration.Controls.Add(live);
         calibration.Controls.Add(Row(resetDefaults));
+        calibration.Controls.Add(new Label
+        {
+            Text = "Manual calibration:\n1. Select Pick black point, then click a black pixel.\n"
+                + "2. Select Pick white point, then click a white pixel.\n3. Select Manual calibration and confirm.\n"
+                + "Auto calibration selects both points for you.",
+            AutoSize = true, MaximumSize = new Size(CardWidth - 30, 0), ForeColor = MutedColor
+        });
         calibration.Controls.Add(Row(pickBlack, pickWhite));
         calibration.Controls.Add(Row(autoCal, fullAuto));
+        calibration.Controls.Add(pickInstruction);
         calibration.Controls.Add(pointStatus);
         calibration.Controls.Add(pixelStatus);
         right.Controls.Add(calibration);
@@ -616,7 +666,7 @@ internal sealed class MainForm : Form
         card.Controls.Add(sliderRow);
     }
 
-    private static readonly HashSet<string> PrimaryButtons = new() { "Apply to grabber", "Auto calibrate", "Full auto", "Connect" };
+    private static readonly HashSet<string> PrimaryButtons = new() { "Apply to grabber", "Manual calibration", "Auto calibration", "Connect" };
 
     private sealed class RailButton : Control
     {
@@ -727,6 +777,7 @@ internal sealed class MainForm : Form
         fullAuto.Enabled = connected && !busy;
         pickBlack.Enabled = pickWhite.Enabled = live.Enabled = !busy;
         if (calibrating) videoButton.Enabled = false;
+        UpdatePickingFeedback();
     }
 
     private void QueueLiveApply()
@@ -779,13 +830,15 @@ internal sealed class MainForm : Form
             status.Text = "Start live video from the grabber and pick points inside the image first.";
             return;
         }
-        if (MessageBox.Show(this, "Auto calibration changes the grabber's brightness and contrast repeatedly "
+        if (MessageBox.Show(this, "Calibration changes the grabber's brightness and contrast repeatedly "
                 + "and the video will change during the process. Continue?",
-                "Confirm auto calibration", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+                "Confirm calibration", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
             return;
 
         liveTimer.Stop();
         calibrating = true;
+        manualCalibrationReady = false;
+        pickMode = PickMode.None;
         calibrationOutcome = null;
         autoCal.Text = "Cancel calibration";
         SetBusy(true);
@@ -853,7 +906,7 @@ internal sealed class MainForm : Form
             calibrating = false;
             calibrationCancellation.Dispose();
             calibrationCancellation = null;
-            autoCal.Text = "Auto calibrate";
+            autoCal.Text = "Manual calibration";
             SetBusy(false);
             videoButton.Enabled = true;
         }
@@ -938,13 +991,12 @@ internal sealed class MainForm : Form
 
     private void SaveFrameBmp()
     {
-        var image = preview.Image;
-        if (image is null || displayedFrame is null)
+        var frame = displayedFrame;
+        if (preview.Image is null || frame is null)
         {
             status.Text = "No live frame to save. Start live video first.";
             return;
         }
-        using var copy = new Bitmap(image);
         using var dialog = new SaveFileDialog
         {
             Filter = "Bitmap (*.bmp)|*.bmp",
@@ -954,12 +1006,40 @@ internal sealed class MainForm : Form
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
         try
         {
-            copy.Save(dialog.FileName, ImageFormat.Bmp);
-            status.Text = $"Saved uncompressed BMP ({copy.Width} x {copy.Height}): {dialog.FileName}";
+            using var bitmap = CreateMonochromeBitmap(frame);
+            bitmap.Save(dialog.FileName, ImageFormat.Bmp);
+            status.Text = $"Saved 8-bit monochrome BMP ({frame.Width} x {frame.Height}): {dialog.FileName}";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Runtime.InteropServices.ExternalException)
         {
             status.Text = "Saving failed: " + ex.Message;
+        }
+    }
+
+    internal static Bitmap CreateMonochromeBitmap(GrayFrame frame)
+    {
+        var bitmap = new Bitmap(frame.Width, frame.Height, PixelFormat.Format8bppIndexed);
+        try
+        {
+            var palette = bitmap.Palette;
+            for (int i = 0; i < palette.Entries.Length; i++)
+                palette.Entries[i] = Color.FromArgb(i, i, i);
+            bitmap.Palette = palette;
+
+            var data = bitmap.LockBits(new Rectangle(0, 0, frame.Width, frame.Height),
+                ImageLockMode.WriteOnly, PixelFormat.Format8bppIndexed);
+            try
+            {
+                for (int y = 0; y < frame.Height; y++)
+                    Marshal.Copy(frame.Pixels, y * frame.Width, IntPtr.Add(data.Scan0, y * data.Stride), frame.Width);
+            }
+            finally { bitmap.UnlockBits(data); }
+            return bitmap;
+        }
+        catch
+        {
+            bitmap.Dispose();
+            throw;
         }
     }
 
@@ -1007,7 +1087,7 @@ internal sealed class MainForm : Form
                 if (s < minSum) minSum = s;
                 if (s > maxSum) maxSum = s;
             }
-        if (maxSum < 0) { status.Text = "Full auto: no flat area found in the image."; return; }
+        if (maxSum < 0) { status.Text = "Auto calibration: no flat area found in the image."; return; }
 
         // Among flat areas within one level of the extreme, take the one nearest the centre of that group.
         Point Pick(Func<long, bool> accept)
@@ -1029,11 +1109,13 @@ internal sealed class MainForm : Form
         }
         var minPoint = Pick(s => s <= minSum + N);
         var maxPoint = Pick(s => s >= maxSum - N);
+        pickMode = PickMode.None;
+        manualCalibrationReady = false;
         blackPoint = minPoint;
         whitePoint = maxPoint;
         preview.Invalidate();
         UpdatePixel();
-        status.Text = $"Full auto: darkest area at ({minPoint.X}, {minPoint.Y}), brightest at ({maxPoint.X}, {maxPoint.Y}).";
+        status.Text = $"Auto calibration: darkest area at ({minPoint.X}, {minPoint.Y}), brightest at ({maxPoint.X}, {maxPoint.Y}).";
         await AutoCalibrateAsync();
     }
 

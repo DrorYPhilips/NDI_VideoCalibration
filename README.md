@@ -1,4 +1,4 @@
-﻿# NDI Video Calibration
+# NDI Video Calibration
 
 ## Content
 

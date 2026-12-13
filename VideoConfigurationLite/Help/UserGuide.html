@@ -176,7 +176,7 @@ th{background:#eef2f6}
     <li><a href="#ndi">Select the NDI video source</a></li>
     <li><a href="#pattern">Show a test pattern</a></li>
     <li><a href="#screen">The Calibrate screen</a></li>
-    <li><a href="#auto">Calibrate automatically (Full auto)</a></li>
+    <li><a href="#auto">Calibrate automatically (Auto calibration)</a></li>
     <li><a href="#manual">Calibrate manually / fine-tune</a></li>
     <li><a href="#finish">Check the result and finish</a></li>
     <li><a href="#trouble">Troubleshooting</a></li>
@@ -330,23 +330,23 @@ th{background:#eef2f6}
     <tr><td>Brightness (&minus;100 &hellip; 100)</td><td>Moves the whole picture lighter or darker &ndash; used to set the <strong>black</strong> point to 0.</td></tr>
     <tr><td>Contrast (50 &hellip; 200)</td><td>Stretches the range &ndash; used to set the <strong>white</strong> point to 255.</td></tr>
     <tr><td><strong>Apply changes live</strong></td><td>On by default: slider and number changes are written to the grabber after a short pause. Untick it to use <strong>Apply to grabber</strong> with a confirmation instead.</td></tr>
-    <tr><td>Pick black / white point, Auto calibrate, Full auto</td><td>Automatic calibration (steps 6 and 7).</td></tr>
-    <tr><td>Read settings, Apply to grabber, Save frame (BMP)</td><td>Re-read the grabber, write to it, or save the current frame as an uncompressed image.</td></tr>
+    <tr><td>Pick black / white point, Manual calibration, Auto calibration</td><td>Calibrate using manually selected points or automatically selected points (steps 6 and 7).</td></tr>
+    <tr><td>Read settings, Apply to grabber, Save frame (BMP)</td><td>Re-read the grabber, write to it, or save the current frame as an uncompressed 8-bit grayscale BMP using raw Y values.</td></tr>
     <tr><td>Status badge (top centre)</td><td><span style="background:#c62828;color:#fff;padding:0 5px;border-radius:2px">NOT CONNECTED</span> <span style="background:#1ec85a;padding:0 5px;border-radius:2px">READY</span> <span style="background:#ffb300;padding:0 5px;border-radius:2px">CALIBRATING</span> <span style="background:#1ec85a;padding:0 5px;border-radius:2px">CALIBRATION FINISHED</span></td></tr>
   </table>
   <div class="note">The pixel values shown in the app include the display correction (+1 for raw values 129&ndash;254); the raw Y value is shown next to it.</div>
 </section>
 
 <section class="step" id="auto">
-  <h2><span class="num">6</span>Calibrate automatically (Full auto)</h2>
+  <h2><span class="num">6</span>Calibrate automatically (Auto calibration)</h2>
   <p>This is the quickest way. The app finds the darkest and brightest flat areas of the picture, then adjusts brightness until black reads <strong>0</strong> and contrast until white reads <strong>255</strong>.</p>
   <ol class="do">
     <li>Make sure the test pattern is visible and the video is live.</li>
-    <li>Click <strong>Full auto</strong>. The black (<strong>B</strong>) and white (<strong>W</strong>) points are placed for you.</li>
+    <li>Click <strong>Auto calibration</strong>. The black (<strong>B</strong>) and white (<strong>W</strong>) points are placed for you.</li>
     <li>Read the warning and click <strong>Yes</strong>. The video will change while the grabber is adjusted &ndash; this is normal.</li>
     <li>While it works the badge and the video corner show <strong>CALIBRATING</strong>. It repeats up to 5 rounds.</li>
     <li>When both targets are reached the badge shows <strong>CALIBRATION FINISHED</strong> (green). The status bar lists the final brightness and contrast.</li>
-    <li>You can stop at any time with <strong>Cancel calibration</strong> (the same button).</li>
+    <li>You can stop at any time with <strong>Cancel calibration</strong>, shown in place of the Manual calibration button.</li>
   </ol>
 
   <figure class="fig" style="margin-left:0;margin-right:0"><div class="scroll">
@@ -402,8 +402,8 @@ th{background:#eef2f6}
         <div style="position:relative;height:84px">
           <span class="btn" style="left:0;top:0;font-size:10px">Pick black point</span>
           <span class="btn" style="left:100px;top:0;font-size:10px">Pick white point</span>
-          <span class="btn pri" style="left:0;top:30px;font-size:10px">Auto calibrate</span>
-          <span class="btn pri t" style="left:100px;top:30px;font-size:10px;animation-name:press4">Full auto</span>
+          <span class="btn pri" style="left:0;top:30px;font-size:10px">Manual calibration</span>
+          <span class="btn pri t" style="left:120px;top:30px;font-size:10px;animation-name:press4">Auto calibration</span>
           <div class="stack" style="position:absolute;left:0;top:62px;width:210px;height:16px;font-size:10px;color:#ccc">
             <span class="t" style="animation-name:h31">Pick a black and a white point on the image.</span>
             <span class="t" style="animation-name:v34_79">Black (86, 94): 29   White (342, 94): 227</span>
@@ -413,8 +413,8 @@ th{background:#eef2f6}
       </div>
 
       <div class="dlg t" style="animation-name:v24_32">
-        <b>Confirm auto calibration</b>
-        <p style="margin:8px 0 0">Auto calibration changes the grabber's brightness and contrast repeatedly and the video will change during the process. Continue?</p>
+        <b>Confirm calibration</b>
+        <p style="margin:8px 0 0">Calibration changes the grabber's brightness and contrast repeatedly and the video will change during the process. Continue?</p>
         <span class="btn" style="right:84px">Yes</span><span class="btn" style="right:14px">No</span>
       </div>
 
@@ -425,7 +425,7 @@ th{background:#eef2f6}
       </div>
       <div class="cursor t" style="animation-name:cur4"></div>
     </div>
-    <figcaption>Full auto: the washed-out picture (histogram squeezed between ~29 and ~227) is stretched to the full 0&ndash;255 range.</figcaption>
+    <figcaption>Auto calibration: the washed-out picture (histogram squeezed between ~29 and ~227) is stretched to the full 0&ndash;255 range.</figcaption>
   </div></figure>
 
   <div class="tip"><strong>Result you want:</strong> the black area reads <strong>0</strong>, the white area reads <strong>255</strong>, and the histogram touches both ends.</div>
@@ -437,9 +437,9 @@ th{background:#eef2f6}
 
   <h3>Choose the points yourself, then let the app adjust</h3>
   <ol class="do">
-    <li>Click <strong>Pick black point</strong>, then click a black area in the image. A marker <strong>B</strong> appears.</li>
-    <li>Click <strong>Pick white point</strong>, then click a white area. A marker <strong>W</strong> appears.</li>
-    <li>Click <strong>Auto calibrate</strong> and confirm. Progress and result are shown as in step 6.</li>
+    <li>Click <strong>Pick black point</strong>, then click a black area in the image. The button highlights while picking, the cursor changes to a crosshair, and a marker <strong>B</strong> appears at the selected point.</li>
+    <li>Click <strong>Pick white point</strong>, then click a white area. A marker <strong>W</strong> appears. The selected points and their values are shown below the buttons.</li>
+    <li>Once both points are selected and the grabber is connected, <strong>Manual calibration</strong> highlights. Click it and confirm. The app adjusts the grabber using your selected points; progress and result are shown as in step 6.</li>
   </ol>
 
   <h3>Adjust with the sliders</h3>
@@ -468,7 +468,7 @@ th{background:#eef2f6}
   <h2><span class="num">8</span>Check the result and finish</h2>
   <ol class="do">
     <li>Click the black and white areas once more and confirm they read <strong>0</strong> and <strong>255</strong>.</li>
-    <li>Optionally click <strong>Save frame (BMP)</strong> to keep an uncompressed picture of the calibrated image.</li>
+    <li>Optionally click <strong>Save frame (BMP)</strong> to keep an uncompressed 8-bit grayscale image of the calibrated frame using raw Y values.</li>
     <li>Note the final brightness and contrast values for your records.</li>
     <li>Close the app. Settings stay in the grabber; the app stores nothing and does not save the password.</li>
   </ol>
